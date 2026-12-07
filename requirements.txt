@@ -1,0 +1,10 @@
+anomalib==2.1.0
+python-dotenv
+open-clip-torch
+torch==2.6.0
+torchvision==0.21.0
+numpy>=2.0
+opencv-python<4.12
+psutil
+matplotlib
+reportlab

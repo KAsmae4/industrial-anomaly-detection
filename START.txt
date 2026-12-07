@@ -1,0 +1,55 @@
+PROJECT 15 / INDUSTRIAL VISUAL ANOMALY DETECTION
+
+The benchmark uses Python 3.12 and runs on CPU. It is separate from the MATLAB app.
+
+For the presentation demo, run demo.py after installing the dependencies.
+The packaged checkpoints and sample photos are enough. Download the full
+dataset only to reproduce the benchmark from scratch.
+
+Windows PowerShell, from this folder
+  py -3.12 -m venv .venv
+  ./.venv/Scripts/python.exe -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+  ./.venv/Scripts/python.exe -m pip install -r requirements.txt
+  ./.venv/Scripts/python.exe fetch_data.py
+  ./.venv/Scripts/python.exe benchmark.py
+  ./.venv/Scripts/python.exe demo.py
+  ./.venv/Scripts/python.exe report.py
+
+Use official MVTec AD layouts for data/bottle, data/metal_nut, data/carpet,
+data/grid, data/leather and data/tile. The scripts also recognize the local
+.mirror dataset and the bottle/nut folders in the adjacent MATLAB project.
+Data provenance and licensing: https://www.mvtec.com/research-teaching/datasets/mvtec-ad
+Additional category mirror: https://huggingface.co/datasets/foersben/mvtec-ad
+MVTec AD copyright 2019 MVTec Software GmbH, CC BY-NC-SA 4.0.
+
+Model fitting requires pretrained ResNet18 weights on the first run.
+Precomputed checkpoints can be used without downloading weights again.
+The benchmark resumes by category. Use a fresh output directory by moving
+the old output folder before launching a full rerun.
+
+output/results.csv holds one row per category/method/bank ratio.
+output/thresholds.csv compares three normal-calibration operating points.
+output/predictions.csv identifies every tested image and decision.
+output/results_by_defect.csv aggregates alarms by category and defect type.
+output/confusion_matrices.csv contains the decision confusion counts for every
+assessed category and detector.
+output/checkpoints and output/maps hold demo weights and scoring maps.
+
+Optional local deployment using the measured PatchCore checkpoints
+  ./.venv/Scripts/python.exe -m pip install -r requirements-deployment.txt
+  ./.venv/Scripts/python.exe -m uvicorn inspection_api:app --host 127.0.0.1 --port 8502
+Open http://127.0.0.1:8502/ for the inspection screen and results table.
+Select a category, method and sample, or upload a matching image.
+ONNX Runtime is available for the exported bottle PatchCore model.
+Run category benchmark resumes the selected category and reports its status.
+To check the live API across all categories, detectors and contour modes:
+  ./.venv/Scripts/python.exe verify_inspection.py
+Use http://127.0.0.1:8502/docs to upload an image via POST /inspect/{category}.
+The API reports the model's inference time, excluding file decoding and
+overlay creation. The returned overlay is a base64-encoded PNG.
+To export the bottle PatchCore model to ONNX and compare CPU latency:
+  ./.venv/Scripts/python.exe benchmark_deployment.py
+The comparison runs 50 timed calls per backend across two bottle
+images. It excludes image decoding, model loading and HTTP overhead.
+Report author/institution fields are intentionally absent, as they were
+not provided. Supply your own identification if required by your course.

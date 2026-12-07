@@ -1,0 +1,4 @@
+MVTec AD (CC BY-NC-SA 4.0)
+https://www.mvtec.com/research-teaching/datasets/mvtec-ad
+https://huggingface.co/datasets/foersben/mvtec-ad
+Revision c75b39616f84db43677bcc8228caaafaf5096d7f

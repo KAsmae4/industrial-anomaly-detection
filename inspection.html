@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projet 15 | Industrial inspection</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#f2f5f7;background:#10171c;
+  --panel:#182228;--border:#34454d;--ink:#bdcbd0;--accent:#92efcf}
+*{box-sizing:border-box}body{max-width:1340px;margin:auto;padding:clamp(14px,4vw,48px)}
+header{padding:22px 0 28px;border-bottom:1px solid var(--border);margin-bottom:24px}
+header p{color:var(--accent);margin:0;font-size:.86rem}h1{font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.045em;line-height:1.1;margin:8px 0}
+h2{font-size:1.28rem;margin:0 0 14px}p{margin:0 0 12px;color:var(--ink)}
+section,details{background:var(--panel);border:1px solid var(--border);border-radius:18px;margin-bottom:20px}
+section,.panel-content{padding:clamp(16px,3vw,28px)}
+summary{padding:clamp(16px,3vw,28px);cursor:pointer;font-size:1.28rem;font-weight:700}
+summary::marker{color:var(--accent)}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:18px}
+details[open] summary{border-bottom:1px solid var(--border)}
+nav,.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}nav{margin-top:20px}nav a{color:var(--ink)}
+form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}label{display:grid;gap:6px;font-size:.9rem;color:var(--ink)}
+.file,.actions{grid-column:1/-1}
+.file{gap:8px}.upload-picker{position:relative;display:flex;align-items:center;gap:14px;min-width:0;padding:8px;
+  background:#10191e;border:1px dashed #587077;border-radius:12px;cursor:pointer}
+.upload-picker:hover,.upload-picker:focus-within{border-color:var(--accent);background:#13232a}
+.upload-picker:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.upload-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1}
+.upload-picker:has(input:disabled){opacity:.55}
+.upload-button{flex:none;border-radius:8px;padding:7px 12px;background:#203d3c;color:#b5f9e2;font-weight:700}
+.upload-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+button,select,input{font:inherit;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:#10191e;color:#f2f5f7;min-width:0}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button[type=submit]{background:var(--accent);color:#102622;font-weight:700;border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:wait}a{color:var(--accent)}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#state{margin:20px 0 6px;padding:12px 15px;border-radius:9px;background:#10191e;border-left:3px solid var(--accent)}
+.score-card{margin-top:20px;padding:clamp(15px,3vw,24px);background:#10191e;border:1px solid var(--border);border-radius:12px}
+.score-head,.score-values,.score-meta{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.score-head{justify-content:space-between}.score-head h3{margin:0;font-size:1rem}
+.decision{border-radius:999px;padding:4px 12px;font-size:.79rem;font-weight:800;letter-spacing:.06em;color:var(--accent);background:#173a32}
+.score-card[data-alert="true"] .decision{color:#ffb1b8;background:#492832}
+.score-card[data-review="true"] .decision{color:#ffe09e;background:#453522}
+.review-note{margin:12px 0 0;color:#ffe09e}
+.defect-type{margin-top:20px;padding:clamp(13px,2.5vw,20px) clamp(15px,3vw,24px);background:#10191e;border:1px solid var(--border);border-radius:12px}
+.defect-type small{display:block;color:var(--ink);font-size:.8rem}
+.defect-type strong{display:block;font-size:1.45rem;line-height:1.3}
+.defect-type[data-alert="true"] strong{color:#ff929f}
+.defect-type p{margin:4px 0 0;font-size:.86rem}
+.score-values{margin:12px 0 0}.score-values div{display:grid}.score-values dt{color:var(--ink);font-size:.8rem}
+.score-values dd{margin:0;font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
+.score-card[data-alert="true"] #score-number{color:#ff929f}
+.gauge{margin:22px 10px 11px}.gauge-track{height:12px;position:relative;border-radius:99px;
+  background:linear-gradient(90deg,#65c9ad 0 var(--limit),#a34e60 var(--limit) 100%)}
+.gauge-limit,.gauge-score{position:absolute;top:50%;transform:translate(-50%,-50%)}
+.gauge-limit{left:var(--limit);width:3px;height:22px;background:#f4f8fa;border-radius:2px}
+.gauge-score{left:var(--value);width:18px;height:18px;border:3px solid #10191e;border-radius:50%;background:#eafdf6;box-shadow:0 0 0 2px #cff9e9}
+.score-card[data-alert="true"] .gauge-score{background:#ff7e8d;box-shadow:0 0 0 2px #ffb2bd}
+.gauge-zones{display:flex;justify-content:space-between;gap:12px;color:var(--ink);font-size:.8rem;margin-top:9px}
+.score-meta{margin:15px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:.86rem}
+#annotation-result{margin-top:16px}
+#annotation-status{margin:0}
+.annotation-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.annotation-metrics[hidden]{display:none}
+.annotation-metric{display:grid;gap:8px;padding:16px 18px;background:#10191e;border:1px solid var(--border);border-radius:12px;--metric-color:var(--accent)}
+.annotation-metric:nth-child(2){--metric-color:#9dcfff}
+.annotation-metric strong{color:var(--metric-color);font-size:1.65rem;font-variant-numeric:tabular-nums}
+.annotation-metric small{color:var(--ink);line-height:1.35}
+.annotation-metric progress{appearance:none;width:100%;height:7px;border:0;border-radius:99px;background:#293940;color:var(--metric-color)}
+.annotation-metric progress::-webkit-progress-bar{background:#293940;border-radius:99px}
+.annotation-metric progress::-webkit-progress-value{background:var(--metric-color);border-radius:99px}
+.annotation-metric progress::-moz-progress-bar{background:var(--metric-color);border-radius:99px}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-top:18px}
+.views[hidden]{display:none}figure{margin:0;min-width:0}figure img{display:block;width:100%;background:#10171c;border-radius:8px}
+.history-plot{margin:12px 0 18px}.history-plot svg{width:100%;height:150px;display:block}
+.history-plot text{fill:var(--ink);font:12px system-ui}.history-items{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.history-items li{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;padding:8px;border-top:1px solid var(--border)}
+.history-items img{width:56px;height:56px;object-fit:contain;border-radius:7px;background:#10191e}
+.history-items span{display:block;color:var(--ink);font-size:.85rem;overflow-wrap:anywhere}
+.history-axis{stroke:#708891;stroke-dasharray:5 5}.history-line{fill:none;stroke:#8cb3be;stroke-width:2}
+.views img{aspect-ratio:1;object-fit:contain}
+figcaption{margin-bottom:6px;color:var(--ink);font-size:.9rem}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:9px;border-bottom:1px solid var(--border);white-space:nowrap}
+@media(max-width:820px){form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:590px){form{grid-template-columns:1fr}.actions button{flex:1}section{border-radius:12px}}
+</style>
+</head>
+<body>
+<header><p>Projet 15 · MVTec AD &amp; VisA</p><h1>Inspection visuelle industrielle</h1>
+<nav aria-label="Sections du tableau de bord"><a href="#inspect">Inspection</a><a href="#benchmark">Évaluation</a></nav>
+</header>
+<main>
+<section id="inspect">
+<h2>Inspecter une image</h2>
+<form id="inspection">
+  <label>Catégorie de produit<select id="category">
+    <optgroup label="MVTec AD">
+      <option value="bottle">Bottle</option>
+      <option value="metal_nut">Metal nut</option>
+      <option value="carpet">Carpet</option>
+      <option value="grid">Grid</option>
+      <option value="leather">Leather</option>
+      <option value="tile">Tile</option>
+    </optgroup>
+    <optgroup label="VisA">
+      <option value="visa_candle">VisA · Candle</option>
+      <option value="visa_capsules">VisA · Capsules</option>
+    </optgroup>
+  </select></label>
+  <label>Détecteur<select id="method"><option>PatchCore</option><option>PaDiM</option><option>CAE</option></select></label>
+  <label>Moteur d’inférence<select id="backend"><option value="pytorch">PyTorch</option><option value="onnx">ONNX Runtime</option></select></label>
+  <label>Mode de contour<select id="coverage"><option value="auto">Automatique</option><option value="wider">Zone élargie</option><option value="focused">Contour resserré</option><option value="crack">Suivi de fissure</option></select></label>
+  <label class="file"><span>Image à inspecter</span>
+    <span class="upload-picker">
+      <input id="file" type="file" aria-label="Choisir une image à inspecter" accept="image/png,image/jpeg,image/bmp,image/tiff">
+      <span class="upload-button" aria-hidden="true">Parcourir les images</span>
+      <span class="upload-name" id="file-name" aria-live="polite">Aucune image sélectionnée</span>
+    </span>
+  </label>
+  <div class="actions"><button type="submit">Analyser l’image</button>
+  <button type="button" data-case="normal">Tester un exemple normal</button>
+  <button type="button" data-case="defect">Tester un exemple défectueux</button>
+  </div>
+</form>
+<p id="state" role="status">Choisissez un exemple ou importez une photo de la catégorie sélectionnée.</p>
+<div class="defect-type" id="defect-type" hidden aria-live="polite">
+  <small>Type d’anomalie</small><strong id="defect-type-name"></strong><p id="defect-type-note" hidden></p>
+</div>
+<div class="score-card" id="score-card" hidden>
+  <div class="score-head"><h3>Score d’anomalie</h3><strong class="decision" id="decision" role="status"></strong></div>
+  <dl class="score-values">
+    <div><dt>Score observé</dt><dd id="score-number"></dd></div>
+    <div><dt>Seuil de décision</dt><dd id="threshold-number"></dd></div>
+  </dl>
+  <div class="gauge" id="gauge" aria-hidden="true">
+    <div class="gauge-track"><span class="gauge-limit"></span><span class="gauge-score"></span></div>
+    <div class="gauge-zones"><span>Plage normale</span><span>Au-dessus du seuil</span></div>
+  </div>
+  <p class="score-meta" id="score-meta"></p>
+  <p class="review-note" id="review-note" hidden></p>
+</div>
+<div class="views" id="views" hidden>
+  <figure><figcaption>Image d’origine</figcaption><img id="original" alt="Image d’origine"></figure>
+  <figure><figcaption>Carte des anomalies</figcaption><img id="heatmap" alt="Carte de chaleur superposée"></figure>
+  <figure><figcaption>Masque binaire</figcaption><img id="mask" alt="Masque binaire prédit"></figure>
+  <figure><figcaption>Zone suspecte délimitée</figcaption><img id="outline" alt="Zone suspecte entourée en rouge sur l’image"></figure>
+</div>
+<p id="local-threshold" hidden></p>
+<button id="compare-annotation" type="button" hidden>Comparer au masque annoté</button>
+<div id="annotation-result" hidden>
+  <p id="annotation-status" role="status"></p>
+  <div class="annotation-metrics" id="annotation-metrics" aria-live="polite" hidden>
+    <div class="annotation-metric">
+      <span id="iou-label">Forme proche de la référence</span>
+      <strong id="iou-value"></strong>
+      <small>Correspondance globale entre la zone trouvée et la zone de référence.</small>
+      <progress id="iou-bar" max="100" aria-labelledby="iou-label"></progress>
+    </div>
+    <div class="annotation-metric">
+      <span id="coverage-label">Défaut retrouvé</span>
+      <strong id="coverage-value"></strong>
+      <small>Partie du défaut de référence que le système a retrouvée.</small>
+      <progress id="coverage-bar" max="100" aria-labelledby="coverage-label"></progress>
+    </div>
+  </div>
+  <div class="views" id="annotation-views" hidden>
+    <figure><figcaption>Masque prédit</figcaption><img id="comparison-prediction" alt="Masque prédit pour l’exemple"></figure>
+    <figure><figcaption id="reference-caption">Masque annoté (référence)</figcaption><img id="comparison-truth" alt="Masque annoté dans le jeu de référence"></figure>
+  </div>
+</div>
+</section>
+<details id="history">
+<summary>Historique des inspections</summary>
+<div class="panel-content">
+  <p>Un rapport score/seuil supérieur à 1 indique que le seuil du détecteur est dépassé.</p>
+  <div class="history-plot" id="history-plot"></div>
+  <ol class="history-items" id="history-items"></ol>
+</div>
+</details>
+<details>
+<summary>Entraînement et déploiement</summary>
+<div class="panel-content">
+<p>L’évaluation compare les détecteurs sur les images annotées de la catégorie sélectionnée. Pour tester une seule photo, utilisez <a href="#inspect">Inspection</a> ci-dessus.</p>
+<p>Les résultats des huit catégories (MVTec AD et VisA) sont déjà disponibles ci-dessous.</p>
+<button type="button" id="train">Vérifier ou lancer l’évaluation pour <span id="training-category">Bottle</span></button>
+<a href="/deployment.csv" download>Télécharger la comparaison des temps CPU</a>
+<p id="training-state" role="status"></p>
+<pre id="training-log" class="scroll" hidden></pre>
+</div>
+</details>
+<details id="benchmark">
+<summary>Résultats de l’évaluation</summary>
+<div class="panel-content">
+<p>Ce tableau présente PatchCore avec 10 % de la banque de mémoire. <a href="/results.csv" download>Télécharger tous les résultats</a></p>
+<div class="scroll"><table><thead><tr><th>Catégorie</th><th>Méthode</th><th>AUROC image</th><th>AUROC pixel</th><th>PRO</th><th>F1</th></tr></thead><tbody id="metrics"></tbody></table></div>
+</div>
+</details>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const categories = {
+  bottle:'Bottle',
+  metal_nut:'Metal nut',
+  carpet:'Carpet',
+  grid:'Grid',
+  leather:'Leather',
+  tile:'Tile',
+  visa_candle:'VisA · Candle',
+  visa_capsules:'VisA · Capsules'
+};
+const verdicts = {NORMAL:'NORMAL', ANOMALY:'ANOMALIE'};
+const localization = {'Grid pattern comparison':'Comparaison du motif de la grille',
+                      'Crack refinement':'Suivi des lignes sombres',
+                      'Model heatmap':'Carte du modèle'};
+const modes = {focused:'Contour resserré',wider:'Zone élargie',crack:'Suivi de fissure'};
+const notices = {
+  crack_unconfirmed:'Aucune fissure suffisamment nette. Affichage du contour de repli.',
+  grid_unconfirmed:'Motif répétitif insuffisant. Affichage de la carte du modèle.'
+};
+const statuses = {idle:'En attente', running:'Évaluation en cours', finished:'Évaluation terminée',
+                  failed:'Échec de l’évaluation'};
+const format = (value, digits) => Number(value).toLocaleString('fr-FR', {
+  minimumFractionDigits:digits, maximumFractionDigits:digits, useGrouping:false
+});
+const storageKey = 'project15.inspection-history.v1';
+let history = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  if (Array.isArray(saved)) history = saved.slice(-10);
+} catch {}
+
+function renderHistory() {
+  const list = byId('history-items');
+  const plot = byId('history-plot');
+  list.replaceChildren();
+  plot.replaceChildren();
+  if (!history.length) {
+    plot.textContent = 'Les prochaines inspections apparaîtront ici.';
+    return;
+  }
+  const max = Math.max(1.15, ...history.map(item => item.ratio * 1.08));
+  const width = 680, left = 36, right = 652, top = 12, bottom = 120;
+  const y = ratio => bottom - (bottom-top)*ratio/max;
+  const x = i => history.length === 1 ? (left+right)/2 : left + (right-left)*i/(history.length-1);
+  const ns = 'http://www.w3.org/2000/svg';
+  function shape(tag, attributes, parent) {
+    const element = document.createElementNS(ns, tag);
+    for (const [key,value] of Object.entries(attributes)) element.setAttribute(key, value);
+    parent.append(element);
+    return element;
+  }
+  const chart = shape('svg',{viewBox:'0 0 '+width+' 145',role:'img',
+    'aria-label':'Scores par rapport au seuil sur les dernières inspections'},plot);
+  shape('line',{x1:left,x2:right,y1:y(1),y2:y(1),class:'history-axis'},chart);
+  shape('text',{x:left+5,y:y(1)-6},chart).textContent = 'Seuil ×1';
+  shape('polyline',{points:history.map((item,i)=>x(i)+','+y(item.ratio)).join(' '),class:'history-line'},chart);
+  history.forEach((item,i) => {
+    const color = item.verdict === 'ANOMALIE' ? '#ff899b'
+      : item.verdict === 'À VÉRIFIER' ? '#ffdb88' : '#92efcf';
+    const dot = shape('circle',{cx:x(i),cy:y(item.ratio),r:5,fill:color},chart);
+    shape('title',{},dot).textContent = item.name + ' · ' + item.verdict + ' · ×' + format(item.ratio,2);
+  });
+  for (const item of [...history].reverse()) {
+    const li = document.createElement('li');
+    const image = document.createElement('img');
+    image.src = item.preview;
+    image.alt = 'Zone signalée lors de l’inspection';
+    const details = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = item.verdict + ' · ' + item.category;
+    const caption = document.createElement('span');
+    caption.textContent = item.name + ' · ' + item.method + ' · Score ' +
+      format(item.score,4) + ' / seuil ' + format(item.threshold,4) +
+      (item.time ? ' · ' + new Date(item.time).toLocaleString('fr-FR') : '');
+    details.append(name,caption);
+    li.append(image,details);
+    list.append(li);
+  }
+}
+renderHistory();
+const form = byId('inspection');
+byId('file').addEventListener('change', () => {
+  const selected = byId('file').files[0];
+  if (!selected) return;
+  activeFile = selected;
+  activeSample = null;
+  byId('file-name').textContent = selected.name;
+  inspect();
+});
+document.querySelector('nav a[href="#benchmark"]').addEventListener('click', () => {
+  byId('benchmark').open = true;
+});
+if (location.hash === '#benchmark') byId('benchmark').open = true;
+function syncRuntime() {
+  const cat = byId('category').value;
+  byId('training-category').textContent = categories[cat] || cat;
+  const available = cat === 'bottle' && byId('method').value === 'PatchCore';
+  byId('backend').options[1].disabled = !available;
+  if (!available) byId('backend').value = 'pytorch';
+}
+byId('category').addEventListener('change', () => {
+  syncRuntime();
+  activeFile = null;
+  activeSample = null;
+  byId('file').value = '';
+  byId('file-name').textContent = 'Aucune image sélectionnée';
+  inspect('normal');
+});
+for (const field of ['method','backend','coverage']) {
+  byId(field).addEventListener('change', () => {
+    syncRuntime();
+    if (activeFile) inspect();
+  });
+}
+syncRuntime();
+let imageUrl;
+let activeFile;
+let activeSample = null;
+let comparison;
+let annotationUrl;
+
+function resetComparison() {
+  comparison = undefined;
+  byId('compare-annotation').hidden = true;
+  byId('annotation-result').hidden = true;
+  byId('annotation-metrics').hidden = true;
+  byId('annotation-views').hidden = true;
+  if (annotationUrl) {
+    URL.revokeObjectURL(annotationUrl);
+    annotationUrl = undefined;
+  }
+}
+
+async function maskPixels(blob) {
+  const image = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const context = canvas.getContext('2d', {willReadFrequently:true});
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, 256, 256).data;
+  } finally { image.close(); }
+}
+
+byId('compare-annotation').addEventListener('click', async () => {
+  const current = comparison;
+  if (!current) return;
+  const status = byId('annotation-status');
+  const metrics = byId('annotation-metrics');
+  metrics.hidden = true;
+  byId('annotation-views').hidden = true;
+  byId('annotation-result').hidden = false;
+  byId('comparison-prediction').src = current.prediction;
+  status.textContent = 'Chargement du masque annoté…';
+  try {
+    const response = await fetch(current.annotation);
+    if (!response.ok) throw Error();
+    const truth = await response.blob();
+    const predicted = await (await fetch(current.prediction)).blob();
+    const [p, g] = await Promise.all([maskPixels(predicted), maskPixels(truth)]);
+    if (comparison !== current) return;
+    let intersection = 0, union = 0, target = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      const pred = p[i] > 0, annotated = g[i] > 0;
+      intersection += pred && annotated;
+      union += pred || annotated;
+      target += annotated;
+    }
+    if (annotationUrl) URL.revokeObjectURL(annotationUrl);
+    annotationUrl = URL.createObjectURL(truth);
+    byId('comparison-truth').src = annotationUrl;
+    byId('annotation-views').hidden = false;
+    if (target) {
+      const iou = 100 * intersection / union;
+      const coverage = 100 * intersection / target;
+      byId('iou-value').textContent = format(iou, 1) + ' %';
+      byId('coverage-value').textContent = format(coverage, 1) + ' %';
+      byId('iou-bar').value = iou;
+      byId('coverage-bar').value = coverage;
+      status.textContent = '';
+      metrics.hidden = false;
+    } else {
+      status.textContent = union ? 'Exemple normal : le masque prédit signale des pixels sans défaut annoté.'
+        : 'Exemple normal : les deux masques sont vides.';
+    }
+  } catch {
+    if (comparison === current) status.textContent = 'Masque annoté indisponible pour cet exemple.';
+  }
+});
+function showDefectType(result) {
+  const box = byId('defect-type'), name = byId('defect-type-name'), note = byId('defect-type-note');
+  const defect = result.defect_type;
+  const anomaly = result.decision === 'ANOMALY';
+  box.dataset.alert = String(anomaly);
+  note.hidden = true;
+  if (!anomaly) {
+    name.textContent = 'Aucune anomalie détectée';
+    if (defect) {
+      note.textContent = 'Indicatif seulement, défaut le plus ressemblant : ' + defect.label;
+      note.hidden = false;
+    }
+  } else if (!defect) {
+    name.textContent = 'Type non disponible pour cette catégorie';
+  } else {
+    name.textContent = defect.label;
+    note.textContent = 'Confiance ' + (defect.certain ? 'correcte' : 'faible') +
+      ' · similarité ' + format(defect.similarity, 2);
+    note.hidden = false;
+  }
+  box.hidden = false;
+}
+async function inspect(sample) {
+  const category = byId('category').value;
+  const method = byId('method').value;
+  const backend = byId('backend').value;
+  const state = byId('state');
+  const views = byId('views');
+  const scoreCard = byId('score-card');
+  resetComparison();
+  views.hidden = true;
+  scoreCard.hidden = true;
+  byId('defect-type').hidden = true;
+  state.hidden = false;
+  byId('local-threshold').hidden = true;
+  state.textContent = 'Analyse avec ' + method + '…';
+  for (const input of form.elements) input.disabled = true;
+  try {
+    let file = activeFile;
+    if (sample) {
+      const response = await fetch('/sample/' + category + '/' + sample);
+      if (!response.ok) throw Error('Impossible de charger l’image d’exemple.');
+      file = new File([await response.blob()], sample + '.png', {type:'image/png'});
+      activeFile = file;
+      activeSample = sample;
+      byId('file').value = '';
+      byId('file-name').textContent = sample === 'normal' ? 'Exemple normal' : 'Exemple défectueux';
+    }
+    if (!file) throw Error('Choisissez d’abord une image.');
+    const body = new FormData();
+    body.append('file', file);
+    const query = new URLSearchParams({method, backend, coverage:byId('coverage').value});
+    const response = await fetch('/inspect/' + category + '?' + query,
+                                 {method:'POST',body});
+    const result = await response.json();
+    if (!response.ok) throw Error(response.status === 413 ? 'L’image est trop volumineuse.'
+      : response.status === 400 ? 'Choisissez une image valide et vérifiez les paramètres.'
+      : 'L’inspection a échoué.');
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = URL.createObjectURL(file);
+    byId('original').src = imageUrl;
+    byId('heatmap').src = 'data:image/png;base64,' + result.overlay_png_base64;
+    byId('mask').src = 'data:image/png;base64,' + result.mask_png_base64;
+    if (activeSample) {
+      comparison = {annotation:'/sample/' + result.category + '/' + activeSample + '/annotation',
+                    prediction:byId('mask').src};
+      byId('compare-annotation').hidden = false;
+    } else if (result.reference_annotation_png_base64) {
+      comparison = {annotation:'data:image/png;base64,' + result.reference_annotation_png_base64,
+                    prediction:byId('mask').src};
+      byId('compare-annotation').hidden = false;
+    }
+    byId('outline').src = 'data:image/png;base64,' + result.outline_png_base64;
+    views.hidden = false;
+    byId('local-threshold').textContent = (modes[result.contour_mode] || 'Localisation') + ' · ' +
+      (localization[result.localization_method] || 'Localisation') +
+      (result.contour_mode === 'crack' ? '' : ' · Seuil d’affichage ' + format(result.local_threshold, 4));
+    if (notices[result.localization_notice]) {
+      byId('local-threshold').textContent += ' · ' + notices[result.localization_notice];
+    }
+    byId('local-threshold').hidden = false;
+    const max = Math.max(result.threshold * 3, result.score * 1.15, Number.EPSILON);
+    const gauge = byId('gauge');
+    gauge.style.setProperty('--limit', (100 * result.threshold / max) + '%');
+    gauge.style.setProperty('--value', (100 * result.score / max) + '%');
+    scoreCard.dataset.alert = String(result.decision === 'ANOMALY');
+    scoreCard.dataset.review = String(result.review_required === true);
+    byId('score-number').textContent = format(result.score, 4);
+    byId('threshold-number').textContent = format(result.threshold, 4);
+    const annotation = activeSample === 'normal' ? ' · Exemple annoté normal'
+      : activeSample === 'defect' ? ' · Exemple annoté défectueux' : '';
+    const catLabel = categories[result.category] || result.category;
+    byId('score-meta').textContent = catLabel + ' · ' + result.method + ' · ' +
+      (result.backend === 'onnx' ? 'ONNX Runtime' : 'PyTorch') + ' · ' +
+      format(result.model_inference_ms, 1) + ' ms d’inférence' + annotation +
+      (category === 'leather' && method === 'PatchCore' ? ' · Seuil d’inspection : marge de 5 %' : '');
+    state.hidden = true;
+    showDefectType(result);
+    scoreCard.hidden = false;
+    byId('decision').textContent = result.review_required ? 'À VÉRIFIER' : verdicts[result.decision];
+    if (result.threshold > 0 && Number.isFinite(result.score / result.threshold)) {
+      history.push({name:activeSample === 'normal' ? 'Exemple normal' : activeSample === 'defect'
+        ? 'Exemple défectueux' : file.name, category:catLabel, method:result.method,
+        verdict:byId('decision').textContent, score:result.score, threshold:result.threshold,
+        ratio:result.score/result.threshold, time:Date.now(), preview:byId('outline').src});
+      history = history.slice(-10);
+      try { localStorage.setItem(storageKey, JSON.stringify(history)); } catch {}
+      renderHistory();
+    }
+    const note = byId('review-note');
+    note.hidden = !result.review_required;
+    note.textContent = result.review_required
+      ? 'Le score du détecteur est sous le seuil, mais la comparaison du motif de la grille a repéré des zones suspectes. Vérifiez les contours.'
+      : '';
+  } catch (error) { state.textContent = error.message; }
+  finally { for (const input of form.elements) input.disabled = false; }
+}
+form.addEventListener('submit', event => { event.preventDefault(); inspect(); });
+for (const button of form.querySelectorAll('[data-case]'))
+  button.addEventListener('click', () => inspect(button.dataset.case));
+async function watchTraining() {
+  try {
+    const response = await fetch('/training');
+    if (!response.ok) throw Error();
+    const result = await response.json();
+    byId('training-log').hidden = !result.log;
+    byId('training-log').textContent = result.log;
+    if (result.status === 'running') {
+      setTimeout(watchTraining, 2000);
+      return;
+    }
+    byId('training-state').textContent = statuses[result.status] || 'État inconnu';
+    if (result.status === 'finished') await showResults();
+  } catch { byId('training-state').textContent = 'Impossible de lire la progression de l’évaluation.'; }
+  byId('train').disabled = false;
+}
+byId('train').addEventListener('click', async () => {
+  byId('train').disabled = true;
+  try {
+    const response = await fetch('/train/' + byId('category').value, {method:'POST'});
+    const result = await response.json();
+    byId('training-state').textContent = result.status === 'complete'
+      ? 'Les résultats sont déjà disponibles pour cette catégorie dans le tableau ci-dessous.'
+      : response.status === 409 ? 'Une évaluation est déjà en cours.'
+      : statuses[result.status] || 'Impossible de lancer l’évaluation.';
+    if (result.status === 'running') { watchTraining(); return; }
+  } catch { byId('training-state').textContent = 'Impossible de lancer l’évaluation.'; }
+  byId('train').disabled = false;
+});
+async function showResults() {
+  const response = await fetch('/results.csv');
+  if (!response.ok) throw Error();
+  const [header, ...rows] = (await response.text()).trim().split(/\r?\n/).map(row => row.split(','));
+  byId('metrics').replaceChildren();
+  for (const row of rows) {
+    const get = key => row[header.indexOf(key)];
+    if (get('method') === 'PatchCore' && Number(get('ratio')) !== .1) continue;
+    const tr = byId('metrics').insertRow();
+    const catKey = get('category');
+    for (const key of ['category','method','auroc_img','auroc_pix','pro','f1'])
+      tr.insertCell().textContent = key === 'category' ? (categories[catKey] || catKey)
+        : key === 'method' ? get(key) : format(get(key), 3);
+  }
+}
+showResults().catch(() => {
+  byId('metrics').insertRow().insertCell().textContent = 'Impossible de charger les résultats.';
+});
+</script>
+</body>
+</html>
